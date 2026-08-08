@@ -23,15 +23,23 @@ PROJECT = "RUE RESIDENCE"
 SUB = "A SINGLE-FAMILY DWELLING  |  LOT 4, BLOCK 2, FAIRVIEW ADDITION"
 SHEETS = [
     ("G-001", "COVER SHEET, INDEX & GENERAL NOTES", "AS NOTED"),
+    ("G-002", "CODE COMPLIANCE & ENERGY TABLES", "N.T.S."),
     ("C-101", "SITE PLAN", '1" = 10\'-0"'),
     ("S-101", "FOUNDATION PLAN", '1/4" = 1\'-0"'),
+    ("S-201", "ROOF FRAMING & BRACED WALL PLAN", '1/4" = 1\'-0"'),
+    ("S-501", "STRUCTURAL DETAILS", "AS NOTED"),
     ("A-101", "FLOOR PLAN", '1/4" = 1\'-0"'),
+    ("A-102", "ROOF PLAN", '1/8" = 1\'-0"'),
     ("A-201", "EXTERIOR ELEVATIONS - FRONT & REAR", '1/4" = 1\'-0"'),
     ("A-202", "EXTERIOR ELEVATIONS - LEFT & RIGHT", '1/4" = 1\'-0"'),
     ("A-301", "BUILDING SECTION & WALL SECTION", "AS NOTED"),
     ("A-601", "DOOR & WINDOW SCHEDULES", "N.T.S."),
     ("E-101", "ELECTRICAL PLAN", '1/4" = 1\'-0"'),
+    ("MP-101", "PLUMBING & MECHANICAL PLAN", '1/4" = 1\'-0"'),
 ]
+
+def sheet_idx(code):
+    return [s[0] for s in SHEETS].index(code)
 
 # ------------------------------------------------------------- sheet setup ---
 def paper_axes(fig):
@@ -51,9 +59,10 @@ def txt(ax, x, y, s, size=7, color=LN, ha="left", va="baseline", rot=0,
     ax.text(x, y, s, size=size, color=color, ha=ha, va=va, rotation=rot,
             weight=weight, zorder=z, family=family, linespacing=ls)
 
-def sheet_frame(fig, idx):
+def sheet_frame(fig, code):
     """Border, grid reference ticks, title block. Returns paper axes."""
     axp = paper_axes(fig)
+    idx = sheet_idx(code) if isinstance(code, str) else code
     no, title, scale = SHEETS[idx]
     # double border
     rect(axp, 0.35, 0.35, SHEET_W - 0.70, SHEET_H - 0.70, lw=2.2)
@@ -486,7 +495,7 @@ def section_marker(ax, x, y, letter, sheet, up=True):
 # ================================================================= sheets ====
 def sheet_cover(pdf):
     fig = plt.figure(figsize=(SHEET_W, SHEET_H))
-    axp = sheet_frame(fig, 0)
+    axp = sheet_frame(fig, "G-001")
     txt(axp, 16.2, 21.6, "THE", size=15, ha="center", color=DM)
     txt(axp, 16.2, 19.9, PROJECT, size=52, ha="center", weight="bold")
     txt(axp, 16.2, 18.9, SUB, size=10, ha="center", color=DM)
@@ -501,9 +510,9 @@ def sheet_cover(pdf):
     txt(axp, 5.7, 15.9, "SHEET INDEX", size=10, ha="center", weight="bold")
     axp.plot([1.2, 10.2], [15.55, 15.55], color=LN, lw=0.8)
     for i, (no, title, _s) in enumerate(SHEETS):
-        y = 15.0 - i * 0.62
-        txt(axp, 1.6, y, no, size=7, weight="bold")
-        txt(axp, 3.2, y, title, size=6.2, color=DM)
+        y = 15.05 - i * 0.44
+        txt(axp, 1.6, y, no, size=6.4, weight="bold")
+        txt(axp, 3.2, y, title, size=5.6, color=DM)
 
     # design criteria
     rect(axp, 1.2, 1.2, 9.0, 6.9, lw=1.2)
@@ -598,7 +607,7 @@ def sheet_cover(pdf):
 
 def sheet_site(pdf):
     fig = plt.figure(figsize=(SHEET_W, SHEET_H))
-    axp = sheet_frame(fig, 1)
+    axp = sheet_frame(fig, "C-101")
     ipf = 0.1  # 1" = 10'
     ax = scaled_axes(fig, 2.0, 1.6, 26.0, 21.0, ipf, 45.0, 62.0)
     LOTW, LOTD = 90.0, 120.0
@@ -699,7 +708,7 @@ def sheet_site(pdf):
 
 def sheet_foundation(pdf):
     fig = plt.figure(figsize=(SHEET_W, SHEET_H))
-    axp = sheet_frame(fig, 2)
+    axp = sheet_frame(fig, "S-101")
     ipf = 0.25
     ax = scaled_axes(fig, 1.2, 1.2, 30.4, 21.6, ipf, 30.0, 15.0)
     # slab edge / stem wall
@@ -780,7 +789,7 @@ def sheet_foundation(pdf):
 
 def sheet_floor(pdf):
     fig = plt.figure(figsize=(SHEET_W, SHEET_H))
-    axp = sheet_frame(fig, 3)
+    axp = sheet_frame(fig, "A-101")
     ipf = 0.25
     ax = scaled_axes(fig, 1.2, 1.2, 30.4, 21.6, ipf, 30.0, 14.6)
     draw_plan_body(ax)
@@ -817,6 +826,20 @@ def sheet_floor(pdf):
     dimv(ax, 18, 21, W, 63.6, size=5.5)
     dimv(ax, 21, D, W, 63.6, size=5.5)
     dimv(ax, 0, D, W, 64.9)
+    # opening centerline location dims (innermost tier)
+    for x1, x2 in ((0, 11), (11, 25), (25, 33), (33, 44), (44, 54.5),
+                   (54.5, 60)):
+        dimh(ax, x1, x2, 0, -6.2, size=4.8)
+    for x1, x2 in ((0, 4.25), (4.25, 15), (15, 28), (28, 41), (41, 53),
+                   (53, 60)):
+        dimh(ax, x1, x2, D, 36.4, size=4.8)
+    for y1, y2 in ((0, 18.3), (18.3, 27.25), (27.25, 32)):
+        dimv(ax, y1, y2, 0, -9.8, size=4.8)
+    for y1, y2 in ((0, 6), (6, 17.5), (17.5, 26.5), (26.5, 32)):
+        dimv(ax, y1, y2, W, 62.4, size=4.8)
+    txt(ax, 30, -14.6,
+        "OPENING DIMS TO CENTERLINE  |  EXT. DIMS TO FACE OF SHEATHING  |  "
+        "INT. DIMS TO FACE OF STUD", size=5, ha="center", color=DM)
     # key notes
     kn = [
         "1. 1/2\" GYP. BD. GARAGE SIDE OF COMMON WALLS - R302.6",
@@ -894,7 +917,7 @@ def roof_lines(ax, x0, x1, y0, y1, step=0.55):
 
 def sheet_elev_front_rear(pdf):
     fig = plt.figure(figsize=(SHEET_W, SHEET_H))
-    axp = sheet_frame(fig, 4)
+    axp = sheet_frame(fig, "A-201")
     ipf = 0.25
     FF = 0.5  # finish floor above grade
     for row, which in ((12.3, "front"), (1.1, "rear")):
@@ -930,9 +953,9 @@ def sheet_elev_front_rear(pdf):
             rect(ax, 23.5, FF, 3.0, 6.67, lw=1.2)
             rect(ax, 23.8, FF + 0.3, 2.4, 6.07, lw=0.6, color=DM)
             ax.plot([24.7, 24.7], [FF + 0.3, FF + 6.37], color=DM, lw=0.5)
-            elev_window(ax, 31.5, FF + 2.67, 3.0)
-            elev_window(ax, 42.0, FF + 2.67, 4.0)
-            elev_window(ax, 52.5, FF + 2.67, 4.0)
+            elev_window(ax, 31.5, FF + 2.67, 3.0, head=FF + 6.67)
+            elev_window(ax, 42.0, FF + 2.5, 4.0, head=FF + 7.5)
+            elev_window(ax, 52.5, FF + 2.5, 4.0, head=FF + 7.5)
             grade_hatch(ax, -6, W + 6)
             title = "FRONT (SOUTH) ELEVATION"
             leader(ax, 30, RIDGE + FF - 0.2, 22, RIDGE + FF + 1.6,
@@ -947,9 +970,11 @@ def sheet_elev_front_rear(pdf):
             # rear: mirror x
             def mx(x):
                 return W - x
-            for cxx, wdt, sill in [(mx(4.25), 2.5, 4.0), (mx(15.0), 3.0, 4.0),
-                                   (mx(41.0), 2.0, 4.5), (mx(53.0), 4.0, 2.67)]:
-                elev_window(ax, cxx - wdt / 2, FF + sill, wdt)
+            for cxx, wdt, sill, hd in [(mx(4.25), 2.5, 4.0, 6.67),
+                                       (mx(15.0), 3.0, 4.0, 6.67),
+                                       (mx(41.0), 2.0, 4.5, 6.67),
+                                       (mx(53.0), 4.0, 2.5, 7.5)]:
+                elev_window(ax, cxx - wdt / 2, FF + sill, wdt, head=FF + hd)
             # slider
             rect(ax, mx(31.0), FF, 6.0, 6.67, lw=1.2)
             ax.plot([mx(28.0), mx(28.0)], [FF, FF + 6.67], color=DM, lw=0.8)
@@ -962,6 +987,8 @@ def sheet_elev_front_rear(pdf):
         elev_level_line(ax, -4, W + 2, FF, "FIN. FLOOR", "EL. 101.0'")
         elev_level_line(ax, -4, W + 2, FF + PLATE, "T.O. PLATE", "EL. 110.0'")
         elev_level_line(ax, -4, W + 2, FF + RIDGE, "RIDGE", "EL. 116.7'")
+        dimv(ax, FF, FF + PLATE, -OH, -7.0, size=5.5)
+        dimv(ax, FF + PLATE, FF + RIDGE, -OH, -7.0, size=5.5)
         txt(ax, 0, -2.6, title, size=10, weight="bold")
         txt(ax, 0.2, -3.9, 'SCALE: 1/4" = 1\'-0"', size=6, color=DM)
     pdf.savefig(fig)
@@ -969,7 +996,7 @@ def sheet_elev_front_rear(pdf):
 
 def sheet_elev_sides(pdf):
     fig = plt.figure(figsize=(SHEET_W, SHEET_H))
-    axp = sheet_frame(fig, 5)
+    axp = sheet_frame(fig, "A-202")
     ipf = 0.25
     FF = 0.5
     for row, which in ((12.3, "left"), (1.1, "right")):
@@ -1009,15 +1036,16 @@ def sheet_elev_sides(pdf):
             # openings on x=0 wall: service door y 17-19.67, laundry win y26-28.5
             rect(ax, 17.0, FF, 2.67, 6.67, lw=1.1)
             rect(ax, 17.3, FF + 0.3, 2.07, 6.07, lw=0.6, color=DM)
-            elev_window(ax, 26.0, FF + 4.0, 2.5)
+            elev_window(ax, 26.0, FF + 4.0, 2.5, head=FF + 6.67)
             title = "LEFT (WEST) ELEVATION"
             leader(ax, 5, FF + PLATE + 2.0, 3.2, FF + PLATE + 4.6,
                    "5:12 ROOF PITCH,\n18\" OVERHANGS (TYP.)", ha="left")
             slope_x, slope_y = 6.5, FF + PLATE + 1.1
         else:
-            for cyy, wdt, sill in [(6.0, 4.0, 2.67), (17.5, 2.0, 4.5),
-                                   (26.5, 4.0, 2.67)]:
-                elev_window(ax, cyy - wdt / 2, FF + sill, wdt)
+            for cyy, wdt, sill, hd in [(6.0, 4.0, 2.5, 7.5),
+                                       (17.5, 2.0, 4.5, 6.67),
+                                       (26.5, 4.0, 2.5, 7.5)]:
+                elev_window(ax, cyy - wdt / 2, FF + sill, wdt, head=FF + hd)
             title = "RIGHT (EAST) ELEVATION"
             slope_x, slope_y = 6.5, FF + PLATE + 1.1
         # slope indicator
@@ -1032,6 +1060,8 @@ def sheet_elev_sides(pdf):
         elev_level_line(ax, -4, D + 2, FF, "FIN. FLOOR", "EL. 101.0'")
         elev_level_line(ax, -4, D + 2, FF + PLATE, "T.O. PLATE", "EL. 110.0'")
         elev_level_line(ax, -4, D + 2, FF + RIDGE, "RIDGE", "EL. 116.7'")
+        dimv(ax, FF, FF + PLATE, -OH, -7.0, size=5.5)
+        dimv(ax, FF + PLATE, FF + RIDGE, -OH, -7.0, size=5.5)
         txt(ax, 0, -2.6, title, size=10, weight="bold")
         txt(ax, 0.2, -3.9, 'SCALE: 1/4" = 1\'-0"', size=6, color=DM)
         # downspouts
@@ -1042,7 +1072,7 @@ def sheet_elev_sides(pdf):
 
 def sheet_section(pdf):
     fig = plt.figure(figsize=(SHEET_W, SHEET_H))
-    axp = sheet_frame(fig, 6)
+    axp = sheet_frame(fig, "A-301")
     # ---- building section, 1/2" = 1'
     ipf = 0.5
     ax = scaled_axes(fig, 1.0, 8.6, 21.5, 14.2, ipf, 16.0, 8.6)
@@ -1162,7 +1192,7 @@ def sheet_section(pdf):
 
 def sheet_schedules(pdf):
     fig = plt.figure(figsize=(SHEET_W, SHEET_H))
-    axp = sheet_frame(fig, 7)
+    axp = sheet_frame(fig, "A-601")
     def table(x, y, title, cols, widths, rows, rh=0.52):
         w = sum(widths)
         txt(axp, x, y + 0.25, title, size=10, weight="bold")
@@ -1195,8 +1225,9 @@ def sheet_schedules(pdf):
     wrows = [
         ["A", "2", '3\'-0" x 4\'-0"', "SINGLE-HUNG, VINYL", "DBL. LOW-E, ARGON",
          "0.30", "-", "KITCHEN / OFFICE"],
-        ["B", "5", '4\'-0" x 4\'-0"', "SINGLE-HUNG, VINYL", "DBL. LOW-E, ARGON",
-         "0.30", "YES", 'EGRESS - 5.7 SF NET CLR., SILL 44" MAX - R310'],
+        ["B", "5", '4\'-0" x 5\'-0"', "SINGLE-HUNG, VINYL", "DBL. LOW-E, ARGON",
+         "0.30", "YES", 'NET CLR. 44.5"W x 26.6"H = 8.2 SF > 5.7, SILL 30" '
+         '< 44" - R310'],
         ["C", "2", '2\'-6" x 2\'-8"', "SLIDER, VINYL", "DBL. LOW-E",
          "0.30", "-", "LAUNDRY"],
         ["D", "2", '2\'-0" x 2\'-2"', "SLIDER, VINYL", "DBL. LOW-E, OBSCURE",
@@ -1261,7 +1292,7 @@ def sheet_schedules(pdf):
 
 def sheet_electrical(pdf):
     fig = plt.figure(figsize=(SHEET_W, SHEET_H))
-    axp = sheet_frame(fig, 8)
+    axp = sheet_frame(fig, "E-101")
     ipf = 0.25
     ax = scaled_axes(fig, 1.2, 1.2, 30.4, 21.6, ipf, 30.0, 14.6)
     draw_plan_body(ax, faint=True)
@@ -1396,18 +1427,554 @@ def sheet_electrical(pdf):
     pdf.savefig(fig)
     plt.close(fig)
 
+# --------------------------------------------------------- table helper -----
+def mk_table(axp, x, y, title, cols, widths, rows, rh=0.46, tsize=9,
+             hsize=5.4, csize=5.0):
+    w = sum(widths)
+    txt(axp, x, y + 0.25, title, size=tsize, weight="bold")
+    h = rh * (len(rows) + 1)
+    rect(axp, x, y - h, w, h, lw=1.2)
+    rect(axp, x, y - rh, w, rh, lw=0.8, fill=True, fc=LN)
+    cx = x
+    for c, cw in zip(cols, widths):
+        txt(axp, cx + 0.08, y - rh + 0.15, c, size=hsize, color=BG,
+            weight="bold")
+        cx += cw
+    for i in range(1, len(rows) + 1):
+        axp.plot([x, x + w], [y - rh * (i + 1), y - rh * (i + 1)], color=DM,
+                 lw=0.5)
+    cx = x
+    for cw in widths[:-1]:
+        cx += cw
+        axp.plot([cx, cx], [y - h, y], color=DM, lw=0.5)
+    for i, r in enumerate(rows):
+        cx = x
+        for v, cw in zip(r, widths):
+            txt(axp, cx + 0.08, y - rh * (i + 2) + 0.15, v, size=csize)
+            cx += cw
+    return y - h
+
+# ------------------------------------------------- G-002 code compliance ----
+def sheet_code(pdf):
+    fig = plt.figure(figsize=(SHEET_W, SHEET_H))
+    axp = sheet_frame(fig, "G-002")
+    y2 = mk_table(
+        axp, 1.4, 21.8,
+        "ROOM LIGHT, VENTILATION & EGRESS ANALYSIS - IRC R303 / R310",
+        ["ROOM", "AREA (SF)", "REQ. GLAZING\n8% (SF)", "PROVIDED (SF)",
+         "REQ. OPENABLE\n4% (SF)", "PROVIDED (SF)", "EGRESS REQ'D / PROVIDED"],
+        [2.7, 1.3, 1.6, 1.8, 1.6, 1.6, 4.6],
+        [
+            ["BEDROOM 2", "143", "11.4", "20.0  (1 TYPE B)", "5.7", "10.0",
+             "REQ'D / 8.2 SF NET CLR., SILL 30\" AFF"],
+            ["BEDROOM 3", "143", "11.4", "40.0  (2 TYPE B)", "5.7", "20.0",
+             "REQ'D / 8.2 SF NET CLR., SILL 30\" AFF"],
+            ["PRIMARY BEDROOM", "154", "12.3", "40.0  (2 TYPE B)", "6.2",
+             "20.0", "REQ'D / 8.2 SF NET CLR., SILL 30\" AFF"],
+            ["OFFICE", "80", "6.4", "12.0  (1 TYPE A)", "3.2", "6.0", "N/A"],
+            ["GREAT ROOM + DINING", "344", "27.5", "40.0  (SGD)", "13.8",
+             "20.0", "N/A"],
+            ["KITCHEN", "140", "11.2", "12.0  (1 TYPE A) + ADJ.", "5.6",
+             "6.0", "N/A"],
+            ["BATHS / LAUNDRY", "-", "-", "-", "-", "MECH.",
+             "EXHAUST FANS PER R303.3 EXC. & M1505"],
+        ], rh=0.52)
+    txt(axp, 1.4, y2 - 0.35,
+        "TYPE B = 4'-0\" x 5'-0\" S.H.  NET CLEAR OPENING 44.5\"W x 26.6\"H "
+        "= 8.22 SF  >  5.7 SF REQ'D;  CLR. HT. 26.6\" > 24\" MIN.;  CLR. W. "
+        "44.5\" > 20\" MIN.;  SILL 30\" < 44\" MAX.  -  COMPLIES R310.2.1",
+        size=5.4, color=DM)
+    y3 = mk_table(
+        axp, 1.4, y2 - 1.4,
+        "ENERGY COMPLIANCE - 2021 IECC, CLIMATE ZONE 4A (PRESCRIPTIVE "
+        "R402.1.3)",
+        ["COMPONENT", "REQUIRED", "PROVIDED", "STATUS"],
+        [3.6, 4.8, 5.2, 1.6],
+        [
+            ["CEILING", "R-60", "R-60 BLOWN FIBERGLASS, ENERGY HEEL TRUSS",
+             "OK"],
+            ["WOOD FRAME WALL", "R-30 OR R-20+5CI OR R-13+10CI",
+             "R-20 BATT + R-5 CONT. RIGID (CI)", "OK"],
+            ["SLAB-ON-GRADE EDGE", "R-10 TO 2 FT", "R-10 XPS TO 2'-0\"", "OK"],
+            ["FENESTRATION U-FACTOR", "0.30 MAX.", "0.30 (ALL UNITS)", "OK"],
+            ["FENESTRATION SHGC", "0.40 MAX.", "0.40", "OK"],
+            ["AIR LEAKAGE - R402.4", "3 ACH50 MAX., TESTED",
+             "CONT. AIR BARRIER + BLOWER DOOR TEST", "OK"],
+            ["DUCTS - R403.3", "R-8 ATTIC / LEAKAGE 4 CFM25 PER 100 SF",
+             "R-8, SEALED, TESTED AT ROUGH-IN", "OK"],
+            ["LIGHTING - R404", "100% HIGH-EFFICACY", "LED THROUGHOUT", "OK"],
+        ], rh=0.5)
+    y4 = mk_table(
+        axp, 1.4, y3 - 1.4,
+        "STRUCTURAL DESIGN LOADS & DEFLECTION - IRC R301",
+        ["ITEM", "VALUE", "REFERENCE"],
+        [4.6, 5.4, 5.2],
+        [
+            ["ROOF GROUND SNOW / LIVE LOAD", "25 PSF / 20 PSF",
+             "R301.2.4 / TABLE R301.6"],
+            ["ROOF / CEILING DEAD LOAD", "15 PSF / 10 PSF", "DESIGN"],
+            ["FLOOR LIVE LOAD (SLEEPING)", "40 PSF (30 PSF)", "TABLE R301.5"],
+            ["ULTIMATE WIND SPEED / EXPOSURE", "115 MPH / B", "R301.2.1"],
+            ["SEISMIC DESIGN CATEGORY", "B", "R301.2.2"],
+            ["DEFLECTION: RAFTERS/TRUSSES W/ CLG.", "L/240",
+             "TABLE R301.7"],
+            ["DEFLECTION: EXT. WALLS, BRITTLE FIN.", "H/240", "TABLE R301.7"],
+        ], rh=0.48)
+    mk_table(
+        axp, 16.6, y3 - 1.4,
+        "FASTENING SCHEDULE (EXCERPT) - IRC TABLE R602.3(1)",
+        ["CONNECTION", "FASTENING"],
+        [6.6, 7.2],
+        [
+            ["TOP OR SOLE PLATE TO STUD (END NAIL)", "(2) 16d COMMON"],
+            ["STUD TO SOLE PLATE (TOE NAIL)", "(4) 8d OR (3) 16d"],
+            ["DOUBLE TOP PLATE LAP SPLICE", "(8) 16d EA. SIDE OF JOINT"],
+            ["TRUSS/RAFTER TO TOP PLATE", "(3) 8d TOE + H2.5A CLIP EA. END"],
+            ["WALL SHEATHING 7/16\" OSB", "8d @ 6\" EDGES / 12\" FIELD"],
+            ["ROOF SHEATHING 7/16\" OSB", "8d @ 6\" EDGES / 6\" GABLE END "
+             "ZONE"],
+            ["GYPSUM BOARD 1/2\"", "SCREWS @ 12\" FIELD / 8\" CLG."],
+        ], rh=0.48)
+    txt(axp, 1.4, 1.55,
+        "ALL VALUES SHOWN ARE PRESCRIPTIVE-PATH MINIMUMS FROM THE 2021 "
+        "IRC/IECC AS DRAWN. LOCAL AMENDMENTS GOVERN - CONFIRM WITH AHJ.",
+        size=5.6, color=DM)
+    pdf.savefig(fig)
+    plt.close(fig)
+
+# ------------------------------------------- S-201 roof framing / bracing ---
+def sheet_roof_framing(pdf):
+    fig = plt.figure(figsize=(SHEET_W, SHEET_H))
+    axp = sheet_frame(fig, "S-201")
+    ipf = 0.25
+    ax = scaled_axes(fig, 1.2, 1.2, 30.4, 21.6, ipf, 30.0, 14.6)
+    draw_plan_body(ax, faint=True, rooms=False)
+    # trusses @ 24" o.c., spanning front-to-rear
+    for i in range(1, 30):
+        x = i * 2.0
+        ax.plot([x, x], [-OH, D + OH], color=FD, lw=0.55, zorder=3)
+    for x, lab in ((0.6, "GE-1"), (59.4, "GE-1")):
+        ax.plot([x, x], [-OH, D + OH], color=DM, lw=1.0, zorder=4)
+        txt(ax, x, D + 2.4, lab, size=5, ha="center", color=LN)
+    leader(ax, 26, 25, 20.5, 34.8,
+           'T-1 COMMON TRUSS @ 24" O.C. (TYP.)\nDESIGN BY TRUSS MFR. PER '
+           'R802.10.2,\nSEALED DWGS. TO AHJ. H2.5A EA. BRG.', ha="right")
+    # ridge + overhang outline
+    ax.plot([-OH, W + OH], [16, 16], color=LN, lw=1.0, ls=(0, (8, 4)),
+            zorder=5)
+    txt(ax, 30, 17.0, "RIDGE", size=5.5, ha="center", color=LN)
+    rect(ax, -OH, -OH, W + 2 * OH, D + 2 * OH, lw=0.8, color=DM,
+         ls=(0, (3, 2)))
+    # braced wall lines / panels (CS-WSP)
+    bp_h = [((0.7, 2.65), 0), ((19.35, 23.3), 0), ((26.7, 31.3), 0),
+            ((35.2, 41.8), 0), ((46.2, 52.3), 0), ((56.7, 59.3), 0),
+            ((0.7, 2.8), 32), ((6.0, 13.3), 32), ((17.2, 24.8), 32),
+            ((31.2, 39.8), 32), ((43.2, 50.8), 32), ((55.2, 59.3), 32)]
+    bp_v = [((0.7, 16.9), 0), ((21.0, 25.8), 0), ((29.7, 31.6), 0),
+            ((0.7, 4.0), 60), ((8.2, 15.3), 60), ((19.7, 24.3), 60),
+            ((28.7, 31.3), 60)]
+    for (a, b), yw in bp_h:
+        yy = yw + (-1.0 if yw == 0 else 1.0)
+        ax.plot([a, b], [yy, yy], color=LN, lw=3.0, zorder=6,
+                solid_capstyle="butt")
+    for (a, b), xw in bp_v:
+        xx = xw + (-1.0 if xw == 0 else 1.0)
+        ax.plot([xx, xx], [a, b], color=LN, lw=3.0, zorder=6,
+                solid_capstyle="butt")
+    txt(ax, 30, -3.0,
+        "HEAVY LINES = BRACED WALL PANELS, METHOD CS-WSP (CONTINUOUSLY "
+        "SHEATHED) PER R602.10.4 - MIN. 24\" PANELS AT CORNERS",
+        size=5.5, ha="center", color=LN)
+    # portal frames at garage door
+    for x in (2.75, 19.25):
+        rect(ax, x - 1.05, -0.2, 2.1, 1.0, lw=1.2)
+        txt(ax, x, 1.6, "PF", size=5.5, ha="center", weight="bold")
+    leader(ax, 19.25, 0.9, 24.5, -5.4,
+           "PORTAL FRAME W/ HOLDOWNS EA. SIDE\nOF O.H. DOOR PER R602.10.6.2 "
+           "- SEE 4/S-501", ha="left")
+    # header marks
+    for x, y, m in [(11, -1.9, "H-3"), (25, -1.9, "H-1"), (33, -1.9, "H-1"),
+                    (44, -1.9, "H-1"), (54.5, -1.9, "H-1"), (28, 33.9, "H-2"),
+                    (15, 33.9, "H-1"), (53, 33.9, "H-1"), (4.25, 33.9, "H-1"),
+                    (41, 33.9, "H-1")]:
+        tag(ax, x, y, m, "c", r=1.0, size=4.6)
+    # header schedule
+    y2 = mk_table(
+        axp, 24.4, 8.3, "HEADER SCHEDULE",
+        ["MARK", "OPENING", "HEADER", "TRIMMERS"],
+        [0.75, 1.75, 2.6, 2.0],
+        [
+            ["H-1", "<= 4'-0\"", "(2) 2x10 SPF #2\nW/ 1/2\" PLY", "1J + 1K EA."],
+            ["H-2", "6'-0\" SGD", "(2) 2x10 SPF #2", "2J + 1K EA."],
+            ["H-3", "16' O.H. DOOR", "(2) 1-3/4x14 LVL\n2.0E", "2J + 2K + PF"],
+            ["H-4", "INT. <= 6'-0\"", "(2) 2x10 SPF #2", "1J EA."],
+        ], rh=0.62, tsize=8, hsize=5.2, csize=4.8)
+    txt(axp, 24.4, y2 - 0.35, "VERIFY PER IRC TABLES R602.7(1)-(3);\n"
+        "LVL PER MFR. LITERATURE, 1.9E MIN.", size=4.8, color=DM)
+    txt(axp, 1.6, 22.9, "ROOF FRAMING & BRACED WALL PLAN", size=12,
+        weight="bold")
+    txt(axp, 1.6, 22.45,
+        "TRUSSES 5:12 SPANNING 32'-0\", ENERGY HEEL; GABLE ENDS BRACED PER "
+        "R602.10.8.2", size=5.5, color=DM)
+    north_arrow(axp, 30.6, 21.6)
+    scale_bar(axp, 26.0, 20.6, 0.25)
+    pdf.savefig(fig)
+    plt.close(fig)
+
+# ------------------------------------------------- S-501 structural details -
+def detail_title(axp, x, y, num, name, scale):
+    tag_r = 0.28
+    axp.add_patch(Circle((x + tag_r, y), tag_r, fill=False, ec=LN, lw=1.1,
+                         zorder=6))
+    txt(axp, x + tag_r, y + 0.05, num, size=7, ha="center", va="center",
+        weight="bold")
+    axp.plot([x + 2 * tag_r + 0.1, x + 9.0], [y + tag_r, y + tag_r], lw=0)
+    txt(axp, x + 2 * tag_r + 0.15, y + 0.03, name, size=7.5, weight="bold",
+        va="center")
+    txt(axp, x + 2 * tag_r + 0.15, y - 0.33, scale, size=5, color=DM)
+
+def sheet_struct_details(pdf):
+    fig = plt.figure(figsize=(SHEET_W, SHEET_H))
+    axp = sheet_frame(fig, "S-501")
+    # --- 1: perimeter footing (3/4" = 1')
+    ax = scaled_axes(fig, 1.4, 13.4, 9.2, 8.6, 0.75, 0.6, 1.0)
+    rect(ax, -0.667, -2.667, 1.333, 0.667, lw=1.2)
+    for bx in (-0.35, 0.35):
+        ax.add_patch(Circle((bx, -2.45), 0.06, fc=LN, ec=LN, zorder=6))
+    rect(ax, -0.25, -2.0, 0.5, 2.0, lw=1.2)
+    rect(ax, 0.25, -0.333, 3.2, 0.333, lw=1.1)
+    ax.plot([0.25, 3.45], [-0.583, -0.583], color=DM, lw=0.6, ls=(0, (2, 2)))
+    rect(ax, -0.25, 0, 0.5, 2.6, lw=1.1)
+    ax.plot([0.31, 0.31], [-0.333, -2.0], color=DM, lw=0.8)
+    grade_hatch(ax, -2.6, -0.4, y=-0.4, step=0.7)
+    dimh(ax, -0.667, 0.667, -2.667, -3.5, label='1\'-4"')
+    dimv(ax, -2.667, -2.0, -0.667, -1.6, label='8"')
+    leader(ax, 0, 1.8, 1.8, 3.2, 'P.T. SILL + 1/2" A.B. @ 6\'-0" O.C.,\n'
+           '7" EMBED, 3x3x1/4 PL. WASHER', size=5)
+    leader(ax, 1.8, -0.15, 2.9, 1.2, '4" SLAB W/ W.W.R. ON\nV.R. ON GRAN. '
+           'BASE', size=5)
+    leader(ax, 0.31, -1.2, 1.9, -1.6, 'R-10 RIGID TO 2\'-0"', size=5)
+    leader(ax, -0.35, -2.4, -1.6, -3.3, '(2) #4 CONT.,\n3" CLR.', size=5,
+           ha="right")
+    detail_title(axp, 1.6, 12.9, "1", "TYPICAL PERIMETER FOOTING",
+                 'SCALE: 3/4" = 1\'-0"')
+    # --- 2: garage curb (3/4" = 1')
+    ax = scaled_axes(fig, 11.8, 13.4, 9.2, 8.6, 0.75, 0.6, 1.0)
+    rect(ax, -0.667, -2.667, 1.333, 0.667, lw=1.2)
+    rect(ax, -0.25, -2.0, 0.5, 2.0, lw=1.2)
+    rect(ax, -0.25, 0, 0.5, 0.5, lw=1.1)                      # curb
+    rect(ax, 0.25, 0.5 - 0.333, 3.2, 0.333, lw=1.1)           # house slab
+    rect(ax, -3.4, -0.333 - 0.125, 3.15, 0.333, lw=1.1)       # garage slab
+    ax.plot([-3.4, -0.25], [-0.46 - 0.02, -0.125 - 0.02], lw=0)
+    rect(ax, -0.25, 0.5, 0.5, 3.0, lw=1.1)                    # wall above
+    ax.plot([-0.32, -0.32], [0.5, 3.5], color=DM, lw=0.7)
+    txt(ax, -1.9, 0.85, 'GARAGE SIDE - 1/2" GYP. BD.\nFULL HT. - R302.6',
+        size=5, ha="center")
+    leader(ax, 0, 0.45, 1.9, 1.9, '6" CURB - TOP OF CURB 4"\nMIN. ABOVE '
+           'GARAGE SLAB', size=5)
+    leader(ax, -2.2, -0.28, -2.2, -1.7, 'GARAGE SLAB SLOPES 1/8"/FT\nTO '
+           'DOOR - R309.1', size=5)
+    dimv(ax, -0.125, 0.5, -3.4, -3.9, label='TYP.')
+    detail_title(axp, 12.0, 12.9, "2", "CURB AT HOUSE / GARAGE WALL",
+                 'SCALE: 3/4" = 1\'-0"')
+    # --- 3: thickened slab (3/4" = 1')
+    ax = scaled_axes(fig, 22.2, 13.4, 9.2, 8.6, 0.75, 0.0, 0.4)
+    ax.plot([-3.2, -0.833], [-0.333, -0.333], color=LN, lw=1.1)
+    ax.plot([0.833, 3.2], [-0.333, -0.333], color=LN, lw=1.1)
+    ax.add_patch(Polygon([(-0.833, -0.333), (-0.583, -1.667),
+                          (0.583, -1.667), (0.833, -0.333)], closed=True,
+                         fill=False, ec=LN, lw=1.2, zorder=5))
+    ax.plot([-3.2, 3.2], [0, 0], color=LN, lw=1.3)
+    for bx in (-0.3, 0.3):
+        ax.add_patch(Circle((bx, -1.45), 0.06, fc=LN, ec=LN, zorder=6))
+    rect(ax, -0.16, 0, 0.32, 2.8, lw=1.0)
+    txt(ax, 0, 3.3, 'INT. BEARING WALL', size=5.5, ha="center")
+    dimh(ax, -0.833, 0.833, -1.667, -2.6, label='20"')
+    dimv(ax, -1.667, 0, 0.9, 2.4, label='12"')
+    leader(ax, 0.3, -1.4, 1.9, -1.9, '(2) #4 CONT.', size=5)
+    detail_title(axp, 22.4, 12.9, "3", "THICKENED SLAB AT BEARING WALL",
+                 'SCALE: 3/4" = 1\'-0"')
+    # --- 4: garage portal frame (1/4" = 1')
+    ax = scaled_axes(fig, 1.4, 1.8, 9.2, 9.4, 0.22, 11.0, 5.2)
+    rect(ax, 1.5, 0, 19.0, 9.0, lw=1.2)                       # wall elevation
+    rect(ax, 3.0, 0, 16.0, 7.0, lw=1.0, color=DM)             # door opening
+    rect(ax, 1.5, 7.0, 19.0, 1.167, lw=1.2)                   # header band
+    txt(ax, 11, 7.6, '(2) 1-3/4" x 14" LVL HEADER (H-3)', size=5.2,
+        ha="center")
+    for x0 in (1.5, 19.0 + 1.5 - 1.5):
+        pass
+    for x0 in (1.5, 19.0):
+        rect(ax, x0 - 0.0 if x0 == 1.5 else x0 - 1.5 + 0.0,
+             0, 1.5, 7.0, lw=1.0)
+    for x0 in (1.6, 18.0):
+        for yy in range(0, 7):
+            ax.plot([x0, x0 + 1.3], [yy + 0.5, yy + 1.0], color=FD, lw=0.5)
+    ax.plot([1.5, 20.5], [9.0, 9.0], color=LN, lw=1.2)
+    for hx in (2.25, 19.75):
+        ax.add_patch(Polygon([(hx - 0.55, 0.15), (hx + 0.55, 0.15),
+                              (hx, 1.35)], closed=True, fill=False, ec=LN,
+                             lw=1.1, zorder=6))
+    leader(ax, 2.25, 1.2, 6.0, 3.4, 'HOLDOWN (HDU5 OR EQ.)\nON 5/8" A.B. '
+           'EA. PANEL', size=5)
+    leader(ax, 2.2, 5.5, 6.2, 5.6, '7/16" OSB W/ 8d @ 3" GRID\nWRAPPED TO '
+           'HEADER + 1000 LB\nSTRAP OPP. SIDE - R602.10.6.2', size=5)
+    dimh(ax, 1.5, 3.0, 0, -1.2, label='PNL')
+    detail_title(axp, 1.6, 1.3, "4", "GARAGE PORTAL FRAME - R602.10.6.2",
+                 'SCALE: 1/4" = 1\'-0"')
+    # --- 5: holdown (1" = 1')
+    ax = scaled_axes(fig, 11.8, 1.8, 9.2, 9.4, 1.0, 0.4, 1.4)
+    rect(ax, -0.667, -2.0, 1.333, 0.667, lw=1.2)
+    rect(ax, -0.25, -1.333, 0.5, 1.333, lw=1.2)
+    ax.plot([-1.8, 1.8], [0, 0], color=LN, lw=1.2)
+    rect(ax, -0.25, 0, 0.5, 0.125, lw=0.9)                    # sill
+    rect(ax, -0.25, 0.125, 0.5, 3.0, lw=1.0)                  # stud pack
+    txt(ax, 0, 3.4, "(2) STUD PACK", size=5, ha="center")
+    rect(ax, 0.25, 0.25, 0.3, 1.4, lw=1.0)                    # holdown body
+    ax.plot([0.4, 0.4], [-1.6, 0.25], color=LN, lw=1.2)       # anchor rod
+    ax.plot([0.25, 0.55], [-1.6, -1.6], color=LN, lw=1.0)
+    leader(ax, 0.55, 1.0, 1.7, 2.2, 'HDU HOLDOWN W/ SDS\nSCREWS TO STUDS',
+           size=5)
+    leader(ax, 0.42, -1.0, 1.7, -0.9, '5/8" A.B. W/ 12" EMBED\nOR SSTB '
+           'ANCHOR', size=5)
+    detail_title(axp, 12.0, 1.3, "5", "HOLDOWN AT PORTAL / SHEAR PANEL",
+                 'SCALE: 1" = 1\'-0"')
+    # --- 6: eave / energy heel (1" = 1')
+    ax = scaled_axes(fig, 22.2, 1.8, 9.2, 9.4, 1.0, 0.2, 1.6)
+    rect(ax, -0.25, -2.2, 0.5, 2.2, lw=1.1)                   # wall top
+    ax.plot([-0.32, -0.32], [-2.2, 0], color=DM, lw=0.7)
+    ax.plot([-0.25, 0.25], [-0.1, -0.1], color=DM, lw=0.6)    # dbl plate
+    ax.plot([-0.25, 0.25], [0, 0], color=LN, lw=1.0)
+    # heel + top chord
+    ax.plot([-1.5, 3.4], [0.4 + (-1.5) * 0, 0.4], lw=0)
+    ax.plot([-1.5, 3.4], [1.25 - 1.5 * 5 / 12 + 0.625, 1.25 + 3.4 * 5 / 12],
+            color=LN, lw=1.2)
+    ax.plot([0.25, 3.4], [1.25, 1.25], lw=0)
+    ax.plot([-0.25, 3.4], [1.05, 1.05], color=LN, lw=0.9)     # ceiling plane
+    ax.plot([0.0, 0.0], [0, 1.05], color=FD, lw=0.7)
+    # baffle + insulation
+    xx = 0.3
+    while xx < 3.2:
+        ax.add_patch(Arc((xx, 1.28), 0.42, 0.5, theta1=0, theta2=180, ec=DM,
+                         lw=0.5, zorder=3))
+        xx += 0.42
+    ax.plot([-0.1, 0.9], [1.15, 1.75], color=LN, lw=0.9)      # baffle
+    # fascia + gutter + soffit
+    ax.plot([-1.5, -1.5], [0.4, 1.0], color=LN, lw=1.1)
+    rect(ax, -1.95, 0.45, 0.42, 0.5, lw=0.9)
+    ax.plot([-1.5, -0.25], [0.4, 0.4], color=LN, lw=0.9)
+    for sx in (-1.25, -0.85):
+        ax.plot([sx, sx + 0.25], [0.4, 0.4], color=DM, lw=2.0)
+    leader(ax, -0.9, 0.42, -1.6, -0.9, 'VENTED SOFFIT -\nNFA PER R806',
+           size=5, ha="right")
+    leader(ax, 0.5, 1.5, 1.9, 2.6, 'BAFFLE - 1" MIN. AIR SPACE', size=5)
+    leader(ax, 1.6, 1.28, 2.3, 0.55, 'R-60 FULL DEPTH AT PLATE\n(ENERGY '
+           'HEEL 12" MIN.)', size=5)
+    leader(ax, -1.74, 0.7, -2.6, 1.9, 'GUTTER ON\nDRIP EDGE', size=5,
+           ha="right")
+    detail_title(axp, 22.4, 1.3, "6", "EAVE / ENERGY HEEL",
+                 'SCALE: 1" = 1\'-0"')
+    pdf.savefig(fig)
+    plt.close(fig)
+
+# ------------------------------------------------------- A-102 roof plan ----
+def sheet_roof_plan(pdf):
+    fig = plt.figure(figsize=(SHEET_W, SHEET_H))
+    axp = sheet_frame(fig, "A-102")
+    ipf = 0.125
+    ax = scaled_axes(fig, 1.2, 1.2, 30.4, 21.6, ipf, 30.0, 14.0)
+    # eave outline + wall line below
+    rect(ax, -OH, -OH, W + 2 * OH, D + 2 * OH, lw=1.6)
+    rect(ax, 0, 0, W, D, lw=0.7, color=DM, ls=(0, (4, 3)))
+    ax.plot([-OH, W + OH], [16, 16], color=LN, lw=1.4)
+    # ridge vent
+    ax.plot([10, 50], [16, 16], color=LN, lw=3.0, solid_capstyle="butt")
+    txt(ax, 30, 17.2, 'CONT. RIDGE VENT - 40 LF @ 18 SQ.IN./LF NFA',
+        size=5.5, ha="center")
+    # slope arrows
+    for ydir, y0 in ((1, 16), (-1, 16)):
+        for xa in (15, 45):
+            ax.annotate("", xy=(xa, y0 + ydir * 12), xytext=(xa, y0 + ydir * 4),
+                        arrowprops=dict(arrowstyle="->", color=DM, lw=1.0))
+            txt(ax, xa + 1.2, y0 + ydir * 8, "5:12", size=6, color=LN)
+    # porch gable
+    rect(ax, 20.5, -7.5, 9.0, 6.0 + OH, lw=1.2)
+    ax.plot([25, 25], [-7.5, 0], color=LN, lw=1.0)
+    ax.plot([20.5, 25], [-1.5, 0], color=DM, lw=0.8, ls=(0, (4, 3)))
+    ax.plot([29.5, 25], [-1.5, 0], color=DM, lw=0.8, ls=(0, (4, 3)))
+    txt(ax, 25, -9.0, "PORCH GABLE 4:12 - VALLEY FLASHING EA. SIDE",
+        size=5, ha="center", color=DM)
+    # gutters + downspouts
+    for yy in (-OH, D + OH):
+        ax.plot([-OH, W + OH], [yy, yy], color=LN, lw=2.2)
+    for cx, cy in ((-OH, -OH), (W + OH, -OH), (-OH, D + OH), (W + OH, D + OH)):
+        rect(ax, cx - 0.9 if cx > 0 else cx, cy - 0.9 if cy > 0 else cy,
+             0.9, 0.9, lw=1.0)
+    txt(ax, -4.2, D / 2, "D.S. AT 4 CORNERS,\nSPLASH BLOCKS", size=5,
+        ha="center", rot=90, color=DM)
+    txt(ax, 30, D + 3.4, 'K-STYLE GUTTER, TYP. AT EAVES', size=5.5,
+        ha="center", color=DM)
+    # dims
+    dimh(ax, -OH, W + OH, -OH, -12.0)
+    dimv(ax, -OH, D + OH, -OH, -14.0)
+    dimh(ax, -OH, 0, -OH, -10.6, label='1\'-6"')
+    dimv(ax, 16, D + OH, W + OH, 66.5, label="17'-6\"")
+    dimv(ax, -OH, 16, W + OH, 66.5, label="17'-6\"")
+    # notes + vent calc
+    rect(axp, 24.4, 2.2, 7.0, 6.2, lw=1.1)
+    txt(axp, 24.7, 7.95, "ROOF NOTES", size=8, weight="bold")
+    rn = [
+        "1. CLASS A ARCH. COMP. SHINGLES PER R905.2,",
+        "   FASTENED PER MFR. HIGH-WIND SPEC.",
+        "2. SYNTHETIC UNDERLAYMENT PER R905.1.1.",
+        "3. ICE BARRIER AT EAVES TO 24\" INSIDE",
+        "   EXT. WALL LINE WHERE REQ'D - R905.1.2.",
+        "4. DRIP EDGE AT EAVES & RAKES - R905.2.8.5.",
+        "5. ATTIC VENT CALC (R806.2, 1/300 BALANCED):",
+        "   AREA 1,920 SF / 300 = 6.40 SF NFA REQ'D.",
+        "   PROV: RIDGE 40LF x 18 = 5.00 SF (UPPER)",
+        "   SOFFIT CONT. VENT = 5.60 SF (LOWER). OK.",
+        "6. NO PLUMBING VENTS WITHIN 10' OF, OR 3'",
+        "   ABOVE, ANY OPERABLE OPENING - P3103.5.",
+    ]
+    for i, n in enumerate(rn):
+        txt(axp, 24.7, 7.5 - i * 0.42, n, size=4.9, color=DM)
+    txt(axp, 1.6, 22.9, "ROOF PLAN", size=12, weight="bold")
+    txt(axp, 1.6, 22.45, 'GABLE ROOF 5:12, 18" OVERHANGS, ENERGY-HEEL '
+        'TRUSSES @ 24" O.C.', size=5.5, color=DM)
+    north_arrow(axp, 30.6, 21.6)
+    scale_bar(axp, 25.4, 20.6, 0.125, (0, 8, 16, 32), 'SCALE: 1/8" = 1\'-0"')
+    pdf.savefig(fig)
+    plt.close(fig)
+
+# ------------------------------------------- MP-101 plumbing & mechanical ---
+def sheet_mp(pdf):
+    fig = plt.figure(figsize=(SHEET_W, SHEET_H))
+    axp = sheet_frame(fig, "MP-101")
+    ipf = 0.25
+    ax = scaled_axes(fig, 1.2, 1.2, 30.4, 21.6, ipf, 30.0, 14.6)
+    draw_plan_body(ax, faint=True, rooms=False)
+    draw_openings(ax, with_tags=False)
+    draw_fixtures(ax)
+    c = LN
+    # ---- DWV mains (dashed heavy)
+    dwv = dict(color=c, lw=1.3, ls=(0, (6, 3)), zorder=6)
+    ax.plot([42, 42, 40, 40], [28, 16, 15, -4], **dwv)          # main run
+    ax.plot([55.5, 55.5, 42], [17, 15.8, 15.8], **dwv)          # bath 2 branch
+    ax.plot([15, 15, 21.5], [30, 21.3, 21.3], **dwv)            # kitchen
+    ax.plot([21.5, 34, 40, 40], [21.3, 20.6, 16, 15], **dwv)
+    ax.plot([2.5, 2.5, 8.5, 15], [30, 22.8, 21.6, 21.4], **dwv)  # laundry
+    ax.plot([35.2, 38.5, 40], [22.6, 17.5, 16.5], **dwv)        # powder
+    txt(ax, 41.2, 5, '3" SAN.', size=5, rot=90, color=c)
+    txt(ax, 27, 22.2, '2" W.', size=5, color=c)
+    # cleanout + exit
+    ax.add_patch(Circle((40, -3), 0.6, fill=False, ec=c, lw=1.0, zorder=7))
+    txt(ax, 40, -3, "CO", size=4.2, ha="center", va="center", z=8)
+    leader(ax, 40, -4.2, 44, -6.8, '4" SAN. SEWER TO STREET @ 2% MIN.\n'
+           'CO AT EXIT + PROP. LINE - P3005.2', ha="left")
+    # vents
+    for vx, vy in ((15.6, 30.5), (55.9, 18.2), (41.2, 27.2)):
+        ax.add_patch(Circle((vx, vy), 0.55, fill=False, ec=c, lw=0.9,
+                            zorder=7))
+        txt(ax, vx, vy, "V", size=4.5, ha="center", va="center", z=8)
+    txt(ax, 47.5, 29.8, '2" VTR (TYP. 3) - P3103', size=4.8, color=DM)
+    # hose bibbs
+    for hx, hy, r in ((0.3, 6.0, 90), (44.0, 31.7, 0)):
+        txt(ax, hx + (1.3 if r == 90 else 0), hy + (0 if r == 90 else -1.3),
+            "H.B.", size=4.5, ha="center", color=c)
+        ax.add_patch(Circle((hx, hy), 0.4, fill=False, ec=c, lw=0.9, zorder=7))
+    # WH relabel + condenser
+    leader(ax, 20.2, 21.3, 6.5, 38.6, '50-GAL ELEC. W.H. ON 18" PLATFORM,\n'
+           'PAN + T&P TO EXT. - M1307 / P2801', ha="left")
+    rect(ax, -3.6, 24.0, 2.6, 3.2, lw=1.0)
+    txt(ax, -2.3, 25.6, "A/C\nCOND.", size=4.5, ha="center", va="center",
+        color=c)
+    # ---- mechanical: supply registers, return, exhaust
+    def reg(x, y):
+        rect(ax, x - 0.6, y - 0.6, 1.2, 1.2, lw=0.8, color=c)
+        ax.plot([x - 0.6, x + 0.6], [y - 0.6, y + 0.6], color=c, lw=0.5)
+        ax.plot([x - 0.6, x + 0.6], [y + 0.6, y - 0.6], color=c, lw=0.5)
+    for x, y in [(25, 2.5), (33, 2.5), (43.5, 2.2), (54.5, 2.2), (30, 11),
+                 (28, 30.5), (15, 30.4), (4, 30.4), (53, 30.0), (42, 30.8),
+                 (57, 14.5), (42, 19.5)]:
+        reg(x, y)
+    rect(ax, 28.5, 19.4, 3.0, 1.6, lw=0.9, color=c)
+    txt(ax, 30, 20.2, "RA", size=4.5, ha="center", va="center", color=c)
+    duct = dict(color=FD, lw=0.9, ls=(0, (3, 2)), zorder=5)
+    ax.plot([17.9, 25, 25], [20.3, 20.3, 2.5], **duct)
+    ax.plot([25, 33], [7, 2.5], **duct)
+    ax.plot([17.9, 30, 43.5, 54.5], [20.3, 12, 4, 2.2], **duct)
+    ax.plot([17.9, 15, 4], [21.3, 29, 30.4], **duct)
+    ax.plot([17.9, 28, 42], [21.3, 29.5, 30.2], **duct)
+    ax.plot([30, 42, 53], [12, 19.5, 29.4], **duct)
+    txt(ax, 22, 16.5, "SUPPLY TRUNKS IN ATTIC,\nR-8 - IECC R403.3.1",
+        size=4.6, ha="center", color=DM)
+    # exhaust fans
+    for fx, fy, lab in ((57, 19.5, "50"), (44, 26.5, "50"), (36, 25.8, "50"),
+                        (4, 26.5, "50")):
+        ax.add_patch(Circle((fx, fy), 0.6, fill=False, ec=c, lw=0.9, zorder=7))
+        txt(ax, fx, fy, "F", size=4.5, ha="center", va="center", z=8)
+        txt(ax, fx, fy - 1.15, f"{lab} CFM", size=3.8, ha="center", color=DM)
+    leader(ax, 4, 31.4, 8, 34.8, "DRYER EXH. TO EXT., SMOOTH METAL,\n35' "
+           "MAX. EQUIV. LEN. - M1502", ha="left")
+    leader(ax, 18.7, 31.4, 24, 34.8, "RANGE HOOD 100+ CFM VENTED\nTO EXT. - "
+           "M1503", ha="left")
+    # ---- fixture / equipment schedule
+    y2 = mk_table(
+        axp, 24.2, 12.8, "PLUMBING FIXTURE SCHEDULE (DWV)",
+        ["FIXTURE", "QTY", "TRAP", "DFU"],
+        [3.3, 0.8, 1.1, 0.9],
+        [
+            ["WATER CLOSET 1.28 GPF", "3", "INT.", "3"],
+            ["LAVATORY", "4", '1-1/4"', "1"],
+            ["KITCHEN SINK + DW", "1", '1-1/2"', "2"],
+            ["TUB / SHOWER", "1", '1-1/2"', "2"],
+            ["SHOWER (PRIMARY)", "1", '2"', "2"],
+            ["CLOTHES WASHER", "1", '2"', "2"],
+            ["TOTAL (4\" BLDG. DRAIN OK)", "-", "-", "23"],
+        ], rh=0.42, tsize=7.5, hsize=5.0, csize=4.6)
+    mk_table(
+        axp, 24.2, y2 - 0.9, "MECHANICAL VENTILATION - M1505",
+        ["SPACE", "RATE"],
+        [3.3, 2.8],
+        [
+            ["BATHS (INTERMITTENT)", "50 CFM"],
+            ["KITCHEN HOOD (INTERM.)", "100 CFM"],
+            ["DRYER", "PER MFR."],
+            ["WHOLE-DWELLING (ASHRAE\n62.2 / M1505.4)", "60 CFM CONT."],
+        ], rh=0.5, tsize=7.5, hsize=5.0, csize=4.6)
+    txt(axp, 24.2, 4.6,
+        "HVAC: ELEC. HEAT PUMP, FAU IN GARAGE W/ SEALED\n"
+        "COMBUSTION N/A (ALL-ELECTRIC). MANUAL J/S/D CALCS\n"
+        "BY MECH. CONTRACTOR TO AHJ PRIOR TO ROUGH-IN.\n"
+        "WATER PIPING PEX PER P2906; PRV IF STREET > 80 PSI\n"
+        "- P2903.3.1. WATER HAMMER ARRESTORS AT W/D & DW.",
+        size=5.0, color=DM, va="top")
+    txt(axp, 1.6, 22.9, "PLUMBING & MECHANICAL PLAN", size=12, weight="bold")
+    txt(axp, 1.6, 22.45,
+        "DWV SHOWN DASHED; SUPPLY DUCTS SCHEMATIC - COORDINATE W/ TRUSS "
+        "LAYOUT", size=5.5, color=DM)
+    north_arrow(axp, 30.6, 21.6)
+    scale_bar(axp, 26.0, 20.6, 0.25)
+    pdf.savefig(fig)
+    plt.close(fig)
+
 # ------------------------------------------------------------------- main ---
 def main(out):
     with PdfPages(out) as pdf:
         sheet_cover(pdf)
+        sheet_code(pdf)
         sheet_site(pdf)
         sheet_foundation(pdf)
+        sheet_roof_framing(pdf)
+        sheet_struct_details(pdf)
         sheet_floor(pdf)
+        sheet_roof_plan(pdf)
         sheet_elev_front_rear(pdf)
         sheet_elev_sides(pdf)
         sheet_section(pdf)
         sheet_schedules(pdf)
         sheet_electrical(pdf)
+        sheet_mp(pdf)
         d = pdf.infodict()
         d["Title"] = "Rue Residence - Blueprint Set (Sample)"
         d["Author"] = "Meridian & Vault Residential Design Studio (sample)"
